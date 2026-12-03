@@ -1,0 +1,165 @@
+import React, { Fragment } from 'react';
+import { Menu, Transition } from '@headlessui/react';
+import { useTranslation } from 'react-i18next';
+import {
+  Menu as MenuIcon,
+  Bell,
+  ChevronDown,
+  LogOut,
+  User,
+  Shield,
+  Globe,
+} from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { getInitials } from '../../utils/helpers';
+
+const Header = ({ onOpenSidebar }) => {
+  const { t, i18n } = useTranslation();
+  const { user, logout, role } = useAuth();
+
+  const toggleLanguage = (lang) => {
+    i18n.changeLanguage(lang);
+    localStorage.setItem('i18nextLng', lang);
+  };
+
+  const currentLang = i18n.language?.startsWith('so') ? 'so' : 'en';
+
+  return (
+    <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between transition-colors">
+      {/* Left: Mobile hamburger & welcome */}
+      <div className="flex items-center gap-4">
+        <button
+          onClick={onOpenSidebar}
+          className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 lg:hidden focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          aria-label="Toggle navigation"
+        >
+          <MenuIcon className="w-5 h-5" />
+        </button>
+
+        <div className="hidden sm:block">
+          <span className="text-xs font-semibold tracking-wider uppercase text-indigo-700 bg-gradient-to-r from-indigo-50 to-cyan-50 px-3 py-1 rounded-full border border-indigo-200/60">
+            Dugsi Academy SMS
+          </span>
+        </div>
+      </div>
+
+      {/* Right controls: Language, Notifications, User Profile */}
+      <div className="flex items-center gap-2 sm:gap-3">
+        {/* Language Switcher */}
+        <div className="flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/80">
+          <button
+            type="button"
+            onClick={() => toggleLanguage('en')}
+            className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-all ${
+              currentLang === 'en'
+                ? 'bg-white text-indigo-600 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+            title="English"
+          >
+            <span>🇬🇧</span>
+            <span className="hidden md:inline">EN</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => toggleLanguage('so')}
+            className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-all ${
+              currentLang === 'so'
+                ? 'bg-white text-indigo-600 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+            title="Soomaali"
+          >
+            <span>🇸🇴</span>
+            <span className="hidden md:inline">SO</span>
+          </button>
+        </div>
+
+        {/* Notification Bell */}
+        <div className="relative">
+          <button
+            type="button"
+            className="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50/70 rounded-xl transition-colors relative"
+            title="Notifications"
+          >
+            <Bell className="w-5 h-5" />
+            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white" />
+          </button>
+        </div>
+
+        {/* User Dropdown */}
+        <Menu as="div" className="relative ml-2">
+          <Menu.Button className="flex items-center gap-3 p-1.5 rounded-xl hover:bg-slate-100/80 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-blue-600 to-cyan-500 text-white flex items-center justify-center font-bold text-sm shadow-sm ring-1 ring-black/5">
+              {getInitials(user?.name || user?.username || 'User')}
+            </div>
+            <div className="hidden md:block text-left">
+              <p className="text-xs font-semibold text-slate-800 leading-tight">
+                {user?.name || user?.username || 'Admin User'}
+              </p>
+              <p className="text-[11px] font-medium text-slate-500 capitalize">
+                {role || 'Administrator'}
+              </p>
+            </div>
+            <ChevronDown className="w-4 h-4 text-slate-400 hidden md:block" />
+          </Menu.Button>
+
+          <Transition
+            as={Fragment}
+            enter="transition ease-out duration-100"
+            enterFrom="transform opacity-0 scale-95"
+            enterTo="transform opacity-100 scale-100"
+            leave="transition ease-in duration-75"
+            leaveFrom="transform opacity-100 scale-100"
+            leaveTo="transform opacity-0 scale-95"
+          >
+            <Menu.Items className="absolute right-0 mt-2 w-56 origin-top-right bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 focus:outline-none z-50">
+              <div className="px-4 py-2.5 border-b border-slate-100">
+                <p className="text-xs text-slate-500">Signed in as</p>
+                <p className="text-sm font-semibold text-slate-800 truncate">
+                  {user?.email || user?.username || 'admin@dugsi.edu'}
+                </p>
+                <span className="inline-block mt-1 px-2 py-0.5 text-[10px] font-bold rounded-md bg-indigo-50 text-indigo-700 capitalize border border-indigo-100">
+                  {role || 'Administrator'}
+                </span>
+              </div>
+
+              <div className="py-1">
+                <Menu.Item>
+                  {({ active }) => (
+                    <div
+                      className={`flex items-center gap-2.5 px-4 py-2 text-xs font-medium ${
+                        active ? 'bg-slate-50 text-slate-900' : 'text-slate-600'
+                      }`}
+                    >
+                      <User className="w-4 h-4 text-slate-400" />
+                      <span>{t('nav.profile')}</span>
+                    </div>
+                  )}
+                </Menu.Item>
+              </div>
+
+              <div className="pt-1 border-t border-slate-100">
+                <Menu.Item>
+                  {({ active }) => (
+                    <button
+                      onClick={logout}
+                      className={`w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-rose-600 ${
+                        active ? 'bg-rose-50' : ''
+                      }`}
+                    >
+                      <LogOut className="w-4 h-4 text-rose-500" />
+                      <span>{t('nav.logout')}</span>
+                    </button>
+                  )}
+                </Menu.Item>
+              </div>
+            </Menu.Items>
+          </Transition>
+        </Menu>
+      </div>
+    </header>
+  );
+};
+
+export default Header;

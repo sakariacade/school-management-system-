@@ -1,5 +1,5 @@
 @echo off
-title Dugsi Academy - Setup & Start
+title Dugsi Academy - School Management System
 color 0A
 echo.
 echo  ==============================================
@@ -7,72 +7,48 @@ echo   DUGSI ACADEMY - School Management System
 echo  ==============================================
 echo.
 
+:: Check if already running on port 5000
+powershell -NoProfile -Command "if (Get-NetTCPConnection -LocalPort 5000 -State Listen -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }" >nul 2>&1
+if %errorlevel% equ 0 (
+    echo  [OK] Website-ku wuu shaqaynayaa - Browser-ka ayaa furmaya...
+    start http://localhost:5000
+    timeout /t 2 /nobreak >nul
+    exit /b 0
+)
+
 :: Check Node.js
 node --version >nul 2>&1
 if %errorlevel% neq 0 (
-    echo  [ERROR] Node.js is not installed!
-    echo  Download from: https://nodejs.org
+    echo  [ERROR] Node.js is not installed! Download from: https://nodejs.org
     pause
     exit /b 1
 )
-echo  [OK] Node.js found
 
-:: Check MySQL
-mysql --version >nul 2>&1
-if %errorlevel% neq 0 (
-    echo  [WARN] MySQL command not in PATH - make sure MySQL is running
-) else (
-    echo  [OK] MySQL found
+:: Install backend packages only if missing
+if not exist "%~dp0backend\node_modules" (
+    echo  Installing backend packages...
+    cd /d "%~dp0backend"
+    call npm install --silent
+)
+
+:: Build frontend if dist missing
+if not exist "%~dp0frontend\dist\index.html" (
+    if not exist "%~dp0frontend\node_modules" (
+        echo  Installing frontend packages...
+        cd /d "%~dp0frontend"
+        call npm install --silent
+    )
+    echo  Building website...
+    cd /d "%~dp0frontend"
+    call npm run build
 )
 
 echo.
-echo  Installing backend packages...
-cd /d "%~dp0backend"
-call npm install --silent
-if %errorlevel% neq 0 (
-    echo  [ERROR] Backend npm install failed
-    pause
-    exit /b 1
-)
-echo  [OK] Backend packages installed
-
-echo.
-echo  Installing frontend packages...
-cd /d "%~dp0frontend"
-call npm install --silent
-if %errorlevel% neq 0 (
-    echo  [ERROR] Frontend npm install failed
-    pause
-    exit /b 1
-)
-echo  [OK] Frontend packages installed
-
-echo.
-echo  ==============================================
-echo   Starting servers...
-echo  ==============================================
-echo.
-echo  Backend  : http://localhost:5000
-echo  Frontend : http://localhost:5173
-echo.
-echo  Login    : admin / admin123
+echo  Website-ka ayaa furmaya: http://localhost:5000
+echo  Login: admin / admin123
 echo.
 
-:: Start backend in new window
-start "Dugsi Backend" cmd /k "cd /d %~dp0backend && npm run dev"
-
-:: Wait 3 seconds for backend to start
-timeout /t 3 /nobreak >nul
-
-:: Start frontend in new window
-start "Dugsi Frontend" cmd /k "cd /d %~dp0frontend && npm run dev"
-
-:: Wait 5 seconds then open browser
-timeout /t 5 /nobreak >nul
-start http://localhost:5173
-
-echo.
-echo  Both servers are running in separate windows.
-echo  Browser should open automatically.
-echo.
-pause
+start "Dugsi Academy Server" /min cmd /k "cd /d %~dp0backend && node server.js"
+timeout /t 2 /nobreak >nul
+start http://localhost:5000
+exit /b 0

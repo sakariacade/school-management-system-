@@ -109,6 +109,16 @@ app.get('/api/health', (req, res) => {
   res.json({ success: true, message: 'Dugsi Academy API running', dbConnected: !!global.dbConnected, timestamp: new Date() });
 });
 
+// Serve built React frontend when available (makes http://localhost:5000 work standalone)
+const frontendDist = path.join(__dirname, '..', 'frontend', 'dist');
+if (fs.existsSync(path.join(frontendDist, 'index.html'))) {
+  app.use(express.static(frontendDist));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) return next();
+    return res.sendFile(path.join(frontendDist, 'index.html'));
+  });
+}
+
 // 404
 app.use((req, res) => {
   res.status(404).json({ success: false, message: `Cannot ${req.method} ${req.originalUrl}` });

@@ -164,15 +164,20 @@ function createInitialData() {
       { version: '001', name: '001_initial_schema.sql', applied_at: daysAgo(2) },
       { version: '002', name: '002_enterprise_features.sql', applied_at: daysAgo(1) },
     ],
+    users: [
+      { id: 1, username: 'admin', password: '$2a$10$GfViJy2hBu0BIQS7rINaEOQWFpHp0Vs5bYqq1QklltEKHnSQFCk1O', full_name: 'Maamulka Guud (Admin)', email: 'admin@dugsiacademy.edu', role: 'admin', status: 'active', must_change_password: true },
+      { id: 2, username: 'teacher1', password: '$2a$10$Z5hlnBhoY5vsZhZrDk8mxO6JTA8RoJLBBZZmte6BIFWimmYwPAoVu', full_name: 'Macallin Maxamed Cali', email: 'teacher1@dugsiacademy.edu', role: 'teacher', status: 'active', must_change_password: true },
+      { id: 3, username: 'parent1', password: '$2a$10$f9YHnuZD08EhI8sKUzZ8ueJfvIWiJC7RHWDpGqPCx2vDQo.EcDoei', full_name: 'Waalid Xasan Yuusuf', email: 'parent1@dugsiacademy.edu', role: 'parent', status: 'active', must_change_password: true },
+    ],
   };
 }
 
 function ensureEnterpriseCollections(store) {
   const defaults = createInitialData();
-  const keys = ['school_settings', 'academic_years', 'role_permissions', 'notifications', 'audit_logs', 'backup_history', 'applied_migrations'];
+  const keys = ['users', 'school_settings', 'academic_years', 'role_permissions', 'notifications', 'audit_logs', 'backup_history', 'applied_migrations'];
   let changed = false;
   keys.forEach((k) => {
-    if (!store[k]) {
+    if (!store[k] || (Array.isArray(defaults[k]) && Array.isArray(store[k]) && k === 'users' && store[k].length === 0)) {
       store[k] = defaults[k];
       changed = true;
     }
@@ -256,12 +261,14 @@ function enrichStudent(store, s) {
 
 function createFallbackRouter() {
   const router = express.Router();
+  const { enforcePermissionMiddleware } = require('./middleware/permissionCheck');
+  const permCheck = enforcePermissionMiddleware(() => loadStore().role_permissions);
 
   // Only intercept when MySQL is NOT connected
   router.use((req, res, next) => {
     if (global.dbConnected) return next();
     if (req.path.startsWith('/auth') || req.path === '/health') return next();
-    return auth(req, res, () => handleFallback(req, res, next));
+    return auth(req, res, () => permCheck(req, res, () => handleFallback(req, res, next)));
   });
 
   function handleFallback(req, res, next) {
@@ -1289,11 +1296,13 @@ function createFallbackRouter() {
     }
     if (p === '/backup/export' && m === 'GET') {
       const tables = {
+        users: store.users,
         classes: store.classes, sections: store.sections, parents: store.parents, teachers: store.teachers,
         subjects: store.subjects, students: store.students, attendance: store.attendance,
         examinations: store.examinations, exam_results: store.exam_results, fee_types: store.fee_types,
         fees: store.fees, timetable: store.timetable, academic_years: store.academic_years,
-        school_settings: [store.school_settings], role_permissions: store.role_permissions, notifications: store.notifications,
+        school_settings: [store.school_settings], role_permissions: store.role_permissions,
+        notifications: store.notifications, audit_logs: store.audit_logs, applied_migrations: store.applied_migrations,
       };
       const recordsCount = Object.values(tables).reduce((a, arr) => a + (Array.isArray(arr) ? arr.length : 0), 0);
       const payload = { app: 'Dugsi Academy SMS', version: '2.0.0', exported_at: new Date().toISOString(), exported_by: req.user?.username || 'admin', engine: 'local-store', tables };
@@ -1310,7 +1319,7 @@ function createFallbackRouter() {
       }
       let restoredCount = 0;
       const t = backup.tables;
-      ['classes', 'sections', 'parents', 'teachers', 'subjects', 'students', 'attendance', 'examinations', 'exam_results', 'fee_types', 'fees', 'timetable', 'academic_years', 'role_permissions', 'notifications'].forEach((k) => {
+      ['users', 'classes', 'sections', 'parents', 'teachers', 'subjects', 'students', 'attendance', 'examinations', 'exam_results', 'fee_types', 'fees', 'timetable', 'academic_years', 'role_permissions', 'notifications', 'audit_logs', 'applied_migrations'].forEach((k) => {
         if (Array.isArray(t[k])) { store[k] = t[k]; restoredCount += t[k].length; }
       });
       if (Array.isArray(t.school_settings) && t.school_settings[0]) store.school_settings = t.school_settings[0];
@@ -1354,5 +1363,9 @@ function createFallbackRouter() {
 
   return router;
 }
+
+createFallbackRouter.loadStore = loadStore;
+createFallbackRouter.saveStore = saveStore;
+createFallbackRouter.appendAudit = appendAudit;
 
 module.exports = createFallbackRouter;

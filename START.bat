@@ -45,7 +45,7 @@ if not exist "%~dp0frontend\dist\index.html" (
 
 echo.
 echo  Website-ka ayaa furmaya: http://localhost:5000
-echo  Login: admin / admin123
+echo  Security: Bcrypt Auth + Dynamic Permissions
 echo.
 
 start "Dugsi Academy Server" /min cmd /k "cd /d %~dp0backend && node server.js"

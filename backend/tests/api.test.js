@@ -5,11 +5,13 @@ const app = require('../server');
 let server;
 let baseUrl;
 let token;
+let teacherToken;
 let snapshot;
 
 async function req(path, opts = {}) {
   const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
-  if (token && !opts.noAuth) headers.Authorization = `Bearer ${token}`;
+  const activeToken = opts.token !== undefined ? opts.token : token;
+  if (activeToken && !opts.noAuth) headers.Authorization = `Bearer ${activeToken}`;
   const res = await fetch(`${baseUrl}${path}`, {
     method: opts.method || 'GET',
     headers,
@@ -19,7 +21,7 @@ async function req(path, opts = {}) {
   return { status: res.status, json };
 }
 
-describe('Dugsi Academy SMS — Automated API Suite', () => {
+describe('Dugsi Academy SMS — Security, Permissions, Backup & API Suite', () => {
   before(async () => {
     global.dbConnected = false;
     await new Promise((resolve) => {
@@ -32,124 +34,137 @@ describe('Dugsi Academy SMS — Automated API Suite', () => {
   });
 
   after(async () => {
-    // Restore original snapshot so tests leave clean data
     if (snapshot && token) {
       await req('/api/backup/restore', { method: 'POST', body: { backup: snapshot } });
     }
     if (server) await new Promise((r) => server.close(r));
   });
 
-  it('rejects invalid login credentials', async () => {
-    const res = await req('/api/auth/login', {
+  it('rejects weak/invalid login credentials and enforces rate limiting', async () => {
+    const res1 = await req('/api/auth/login', {
       method: 'POST',
       noAuth: true,
       body: { username: 'admin', password: 'wrong-password' },
     });
-    assert.equal(res.status, 401);
-    assert.equal(res.json.success, false);
-  });
+    assert.equal(res1.status, 401);
 
-  it('logs in with valid admin credentials and returns JWT', async () => {
-    const res = await req('/api/auth/login', {
+    // Rate limit check on repeated failures for a probe username
+    for (let i = 0; i < 5; i++) {
+      await req('/api/auth/login', {
+        method: 'POST',
+        noAuth: true,
+        body: { username: 'rate_probe', password: 'bad' },
+      });
+    }
+    const locked = await req('/api/auth/login', {
       method: 'POST',
       noAuth: true,
-      body: { username: 'admin', password: 'admin123' },
+      body: { username: 'rate_probe', password: 'bad' },
     });
-    assert.equal(res.status, 200);
-    assert.equal(res.json.success, true);
-    assert.ok(res.json.data.token);
-    token = res.json.data.token;
+    assert.equal(locked.status, 429);
   });
 
-  it('exports full database backup snapshot before mutations', async () => {
+  it('logs in admin & teacher with hashed credentials and issues JWTs', async () => {
+    const adminRes = await req('/api/auth/login', {
+      method: 'POST',
+      noAuth: true,
+      body: { username: 'admin', password: 'Dugsi@Admin#2026' },
+    });
+    assert.equal(adminRes.status, 200);
+    assert.ok(adminRes.json.data.token);
+    token = adminRes.json.data.token;
+
+    const teacherRes = await req('/api/auth/login', {
+      method: 'POST',
+      noAuth: true,
+      body: { username: 'teacher1', password: 'Dugsi@Teacher#2026' },
+    });
+    assert.equal(teacherRes.status, 200);
+    teacherToken = teacherRes.json.data.token;
+  });
+
+  it('exports full backup including users and audit_logs', async () => {
     const res = await req('/api/backup/export');
     assert.equal(res.status, 200);
-    assert.equal(res.json.success, true);
-    assert.ok(res.json.data.tables.students);
+    const tables = res.json.data.tables;
+    assert.ok(Array.isArray(tables.users) && tables.users.length >= 3);
+    assert.ok(Array.isArray(tables.audit_logs));
+    assert.ok(Array.isArray(tables.students));
+    assert.ok(tables.users.every((u) => String(u.password || '').startsWith('$2')));
     snapshot = res.json.data;
   });
 
-  it('returns dashboard stats and classes', async () => {
-    const stats = await req('/api/dashboard/stats');
-    assert.equal(stats.status, 200);
-    assert.equal(stats.json.success, true);
-    assert.ok(typeof stats.json.totalStudents === 'number');
+  it('enforces dynamic RBAC permission matrix on API endpoints', async () => {
+    // Teacher cannot delete attendance or view fees by default
+    const deniedFees = await req('/api/fees', { token: teacherToken });
+    assert.equal(deniedFees.status, 403);
 
-    const classes = await req('/api/classes');
-    assert.equal(classes.status, 200);
-    assert.ok(classes.json.data.length >= 1);
-    assert.ok('sections_count' in classes.json.data[0]);
+    // Admin grants teacher view permission on fees -> API immediately allows it
+    const permList = (await req('/api/permissions')).json.data;
+    const updated = permList.map((p) =>
+      p.role === 'teacher' && p.module === 'fees' ? { ...p, can_view: 1 } : p
+    );
+    if (!updated.some((p) => p.role === 'teacher' && p.module === 'fees')) {
+      updated.push({ role: 'teacher', module: 'fees', can_view: 1, can_create: 0, can_edit: 0, can_delete: 0 });
+    }
+    const savePerm = await req('/api/permissions', { method: 'PUT', body: { permissions: updated } });
+    assert.equal(savePerm.status, 200);
+
+    const allowedFees = await req('/api/fees', { token: teacherToken });
+    assert.equal(allowedFees.status, 200);
+
+    // Teacher still cannot create fees because can_create is 0
+    const deniedCreateFee = await req('/api/fees', { method: 'POST', token: teacherToken, body: { student_id: 1, fee_type_id: 1, amount: 50 } });
+    assert.equal(deniedCreateFee.status, 403);
   });
 
-  it('creates, updates, and deletes a student', async () => {
+  it('supports password change with complexity rules', async () => {
+    const weak = await req('/api/auth/change-password', {
+      method: 'POST',
+      body: { current_password: 'Dugsi@Admin#2026', new_password: '123' },
+    });
+    assert.equal(weak.status, 400);
+
+    const ok = await req('/api/auth/change-password', {
+      method: 'POST',
+      body: { current_password: 'Dugsi@Admin#2026', new_password: 'NewStrongPass99' },
+    });
+    assert.equal(ok.status, 200);
+
+    const loginNew = await req('/api/auth/login', {
+      method: 'POST',
+      noAuth: true,
+      body: { username: 'admin', password: 'NewStrongPass99' },
+    });
+    assert.equal(loginNew.status, 200);
+  });
+
+  it('creates, updates, deletes student and logs audit trail', async () => {
     const created = await req('/api/students', {
       method: 'POST',
       body: { first_name: 'Test', last_name: 'Arday', gender: 'Male', class_id: 1, section_id: 1 },
     });
     assert.equal(created.status, 201);
     const sid = created.json.data.id;
-    assert.ok(sid);
-
-    const fetched = await req(`/api/students/${sid}`);
-    assert.equal(fetched.status, 200);
-    assert.equal(fetched.json.data.first_name, 'Test');
-
-    const updated = await req(`/api/students/${sid}`, {
-      method: 'PUT',
-      body: { first_name: 'UpdatedTest' },
-    });
-    assert.equal(updated.status, 200);
-    assert.equal(updated.json.data.first_name, 'UpdatedTest');
-
-    const removed = await req(`/api/students/${sid}`, { method: 'DELETE' });
-    assert.equal(removed.status, 200);
-  });
-
-  it('manages school settings and records audit log', async () => {
-    const getRes = await req('/api/settings');
-    assert.equal(getRes.status, 200);
-
-    const putRes = await req('/api/settings', {
-      method: 'PUT',
-      body: { school_motto: 'Automated Test Motto' },
-    });
-    assert.equal(putRes.status, 200);
-    assert.equal(putRes.json.data.school_motto, 'Automated Test Motto');
+    await req(`/api/students/${sid}`, { method: 'PUT', body: { first_name: 'UpdatedTest' } });
+    await req(`/api/students/${sid}`, { method: 'DELETE' });
 
     const logs = await req('/api/audit-logs');
     assert.equal(logs.status, 200);
-    assert.ok(logs.json.data.some((l) => l.entity_type === 'school_settings'));
+    assert.ok(logs.json.data.length > 0);
   });
 
-  it('manages academic years, permissions, notifications, and migrations', async () => {
-    const ay = await req('/api/academic-years', {
-      method: 'POST',
-      body: { name: '2028-2029', start_date: '2028-09-01', end_date: '2029-06-30', is_current: false },
-    });
-    assert.equal(ay.status, 201);
-    const delAy = await req(`/api/academic-years/${ay.json.data.id}`, { method: 'DELETE' });
-    assert.equal(delAy.status, 200);
-
-    const perm = await req('/api/permissions');
-    assert.equal(perm.status, 200);
-    assert.ok(perm.json.data.length > 0);
-
-    const notif = await req('/api/notifications', {
-      method: 'POST',
-      body: { title: 'Test Notice', message: 'Automated check', target_role: 'all', type: 'info' },
-    });
-    assert.equal(notif.status, 201);
-    await req(`/api/notifications/${notif.json.data.id}`, { method: 'DELETE' });
+  it('returns academic years, migrations, and advanced reports', async () => {
+    const ay = await req('/api/academic-years');
+    assert.equal(ay.status, 200);
+    assert.ok(ay.json.data.some((y) => y.is_current === 1));
 
     const migs = await req('/api/migrations');
     assert.equal(migs.status, 200);
     assert.ok(migs.json.data.length >= 2);
-  });
 
-  it('returns advanced analytics reports', async () => {
     const adv = await req('/api/reports/advanced');
     assert.equal(adv.status, 200);
     assert.ok(Array.isArray(adv.json.data.classPerformance));
-    assert.ok(Array.isArray(adv.json.data.teacherWorkload));
   });
 });

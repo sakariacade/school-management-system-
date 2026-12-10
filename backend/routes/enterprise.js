@@ -227,7 +227,7 @@ router.delete('/notifications/:id', roleCheck('admin'), async (req, res, next) =
 });
 
 // ─── BACKUP & RESTORE ─────────────────────────────────────────────────────────
-const BACKUP_TABLES = ['academic_years', 'classes', 'sections', 'parents', 'teachers', 'subjects', 'students', 'attendance', 'examinations', 'exam_results', 'fee_types', 'fees', 'timetable', 'school_settings', 'role_permissions', 'notifications'];
+const BACKUP_TABLES = ['users', 'academic_years', 'classes', 'sections', 'parents', 'teachers', 'subjects', 'students', 'attendance', 'examinations', 'exam_results', 'fee_types', 'fees', 'timetable', 'school_settings', 'role_permissions', 'notifications', 'audit_logs', 'schema_migrations'];
 
 router.get('/backup/history', roleCheck('admin'), async (req, res, next) => {
   try {

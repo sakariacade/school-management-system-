@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, Printer, CreditCard } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import { formatDate, getInitials } from '../../utils/helpers';
+import { encodeCode128B } from '../../utils/barcode';
 
 export default function StudentIdCard() {
   const { id } = useParams();
@@ -13,32 +14,67 @@ export default function StudentIdCard() {
   const isSo = i18n.language?.startsWith('so');
   const [students, setStudents] = useState([]);
   const [student, setStudent] = useState(null);
-  const [settings, setSettings] = useState({ school_name: 'Dugsi Academy', phone: '+252 61 5000000', address: 'Mogadishu, Somalia', logo_text: 'DA' });
+  const [settings, setSettings] = useState({
+    school_name: 'Dugsi Academy',
+    phone: '+252 61 5000000',
+    address: 'Mogadishu, Somalia',
+    logo_text: 'DA',
+  });
+  const [activeYear, setActiveYear] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     Promise.all([
       api.get('/students', { params: { limit: 200 } }),
       api.get('/settings').catch(() => ({ data: { data: null } })),
-    ]).then(([sRes, cfgRes]) => {
-      const list = sRes.data?.data || [];
-      setStudents(list);
-      if (cfgRes.data?.data) setSettings((prev) => ({ ...prev, ...cfgRes.data.data }));
-      const target = id ? list.find((x) => String(x.id) === String(id)) : list[0];
-      setStudent(target || list[0] || null);
-    }).catch(() => toast.error('Failed to load student data')).finally(() => setLoading(false));
+      api.get('/academic-years').catch(() => ({ data: { data: [] } })),
+    ])
+      .then(([sRes, cfgRes, ayRes]) => {
+        const list = sRes.data?.data || [];
+        setStudents(list);
+        if (cfgRes.data?.data) setSettings((prev) => ({ ...prev, ...cfgRes.data.data }));
+
+        const years = ayRes.data?.data || [];
+        const current = years.find((y) => y.is_current === 1 || y.is_current === true || y.status === 'active') || years[0] || null;
+        setActiveYear(current);
+
+        const target = id ? list.find((x) => String(x.id) === String(id)) : list[0];
+        setStudent(target || list[0] || null);
+      })
+      .catch(() => toast.error('Failed to load student data'))
+      .finally(() => setLoading(false));
   }, [id]);
 
-  if (loading) return <div className="flex justify-center py-20"><div className="animate-spin rounded-full h-10 w-10 border-4 border-indigo-200 border-t-indigo-600" /></div>;
+  const barcode = useMemo(() => {
+    if (!student?.admission_no) return null;
+    return encodeCode128B(student.admission_no);
+  }, [student?.admission_no]);
+
+  const yearLabel = activeYear?.name || `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`;
+  const validUntil = activeYear?.end_date ? formatDate(activeYear.end_date) : yearLabel;
+
+  if (loading) {
+    return (
+      <div className="flex justify-center py-20">
+        <div className="animate-spin rounded-full h-10 w-10 border-4 border-indigo-200 border-t-indigo-600" />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4 no-print">
         <div className="flex items-center gap-3">
-          <Link to="/students" className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50"><ChevronLeft size={20} /></Link>
+          <Link to="/students" className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50">
+            <ChevronLeft size={20} />
+          </Link>
           <div>
-            <h1 className="text-2xl font-bold text-slate-800">{isSo ? 'Kaarka Aqoonsiga Ardayga (ID Card)' : 'Student ID Card'}</h1>
-            <p className="text-slate-500 text-sm">{isSo ? 'Dooro arday kaddibna daabac kaarka' : 'Select a student and print official school ID card'}</p>
+            <h1 className="text-2xl font-bold text-slate-800">
+              {isSo ? 'Kaarka Aqoonsiga Ardayga (ID Card)' : 'Student ID Card'}
+            </h1>
+            <p className="text-slate-500 text-sm">
+              {isSo ? 'Dooro arday kaddibna daabac kaarka' : 'Select a student and print official school ID card'}
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -48,10 +84,15 @@ export default function StudentIdCard() {
             className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500"
           >
             {students.map((s) => (
-              <option key={s.id} value={s.id}>{s.first_name} {s.last_name} ({s.admission_no})</option>
+              <option key={s.id} value={s.id}>
+                {s.first_name} {s.last_name} ({s.admission_no})
+              </option>
             ))}
           </select>
-          <button onClick={() => window.print()} className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl font-semibold text-sm">
+          <button
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl font-semibold text-sm"
+          >
             <Printer size={16} /> {isSo ? 'Daabac' : 'Print ID Card'}
           </button>
         </div>
@@ -82,21 +123,40 @@ export default function StudentIdCard() {
               </div>
 
               <div>
-                <h3 className="text-xl font-extrabold text-slate-900">{student.first_name} {student.last_name}</h3>
+                <h3 className="text-xl font-extrabold text-slate-900">
+                  {student.first_name} {student.last_name}
+                </h3>
                 <p className="text-xs font-mono font-bold text-indigo-600 mt-0.5">{student.admission_no}</p>
               </div>
 
               <div className="bg-slate-50 rounded-2xl p-4 text-left space-y-2 text-xs border border-slate-100">
-                <div className="flex justify-between"><span className="text-slate-500">Class / Section:</span><strong className="text-slate-800">{student.class_name} {student.section_name ? `(${student.section_name})` : ''}</strong></div>
-                <div className="flex justify-between"><span className="text-slate-500">Gender:</span><strong className="text-slate-800">{student.gender || '-'}</strong></div>
-                <div className="flex justify-between"><span className="text-slate-500">Blood Group:</span><strong className="text-rose-600">{student.blood_group || '-'}</strong></div>
-                <div className="flex justify-between"><span className="text-slate-500">DOB:</span><strong className="text-slate-800">{student.dob ? formatDate(student.dob) : '-'}</strong></div>
-                <div className="flex justify-between"><span className="text-slate-500">Academic Year:</span><strong className="text-indigo-700">2026 - 2027</strong></div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Class / Section:</span>
+                  <strong className="text-slate-800">
+                    {student.class_name} {student.section_name ? `(${student.section_name})` : ''}
+                  </strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Gender:</span>
+                  <strong className="text-slate-800">{student.gender || '-'}</strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Blood Group:</span>
+                  <strong className="text-rose-600">{student.blood_group || '-'}</strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">DOB:</span>
+                  <strong className="text-slate-800">{student.dob ? formatDate(student.dob) : '-'}</strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Academic Year:</span>
+                  <strong className="text-indigo-700">{yearLabel}</strong>
+                </div>
               </div>
             </div>
 
             <div className="bg-slate-900 text-white px-5 py-2.5 flex items-center justify-between text-[11px]">
-              <span>Valid: 2026-2027</span>
+              <span>Valid Until: {validUntil}</span>
               <span className="text-cyan-300 font-semibold">STUDENT</span>
             </div>
           </div>
@@ -115,18 +175,30 @@ export default function StudentIdCard() {
               </div>
 
               <div className="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3 text-[11px] text-indigo-900 leading-relaxed">
-                If this card is found, please return it to <strong>{settings.school_name}</strong> ({settings.address}) or call <strong>{settings.phone}</strong>.
+                If this card is found, please return it to <strong>{settings.school_name}</strong> ({settings.address}) or call{' '}
+                <strong>{settings.phone}</strong>.
               </div>
 
-              {/* Barcode Graphic */}
-              <div className="pt-2 text-center">
-                <div className="flex justify-center gap-[2px] h-10 items-end mb-1">
-                  {Array.from({ length: 34 }).map((_, idx) => (
-                    <div key={idx} className="bg-slate-800" style={{ width: idx % 3 === 0 ? '3px' : '1.5px', height: `${26 + ((idx * 7) % 14)}px` }} />
-                  ))}
+              {/* Scannable Code 128B Barcode generated from student.admission_no */}
+              {barcode && (
+                <div className="pt-2 text-center bg-white rounded-xl p-2 border border-slate-100">
+                  <svg
+                    viewBox={`0 0 ${barcode.totalWidth} 44`}
+                    className="w-full h-12 mx-auto"
+                    preserveAspectRatio="none"
+                    role="img"
+                    aria-label={`Code 128 barcode for ${barcode.encodedText}`}
+                  >
+                    <rect x="0" y="0" width={barcode.totalWidth} height="44" fill="#ffffff" />
+                    {barcode.bars.map((b, idx) => (
+                      <rect key={idx} x={b.x} y="2" width={b.width} height="40" fill="#0f172a" />
+                    ))}
+                  </svg>
+                  <p className="font-mono text-[11px] tracking-widest text-slate-700 mt-1 font-semibold">
+                    {barcode.encodedText}
+                  </p>
                 </div>
-                <p className="font-mono text-[11px] tracking-widest text-slate-500">{student.admission_no}</p>
-              </div>
+              )}
 
               <div className="flex justify-between items-end pt-3 border-t border-slate-100">
                 <div>

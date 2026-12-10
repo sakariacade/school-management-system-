@@ -3,12 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { Lock, Save } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 
 const MODULES = ['students', 'teachers', 'classes', 'attendance', 'examinations', 'fees', 'parents', 'timetable', 'reports', 'settings'];
 const ROLES = ['admin', 'teacher', 'parent'];
 
 export default function Permissions() {
   const { i18n } = useTranslation();
+  const { refreshPermissions } = useAuth();
   const isSo = i18n.language?.startsWith('so');
   const [selectedRole, setSelectedRole] = useState('teacher');
   const [matrix, setMatrix] = useState([]);
@@ -43,6 +45,7 @@ export default function Permissions() {
     setSaving(true);
     try {
       await api.put('/permissions', { permissions: matrix });
+      await refreshPermissions();
       toast.success(isSo ? 'Ogolaanshaha waa la kaydiyay!' : 'Permissions updated successfully!');
     } catch {
       toast.error('Failed to save permissions');

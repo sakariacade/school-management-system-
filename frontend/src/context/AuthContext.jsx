@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import api from '../services/api';
 
 const AuthContext = createContext(null);
@@ -13,7 +13,17 @@ export const AuthProvider = ({ children }) => {
     }
   });
   const [token, setToken] = useState(() => localStorage.getItem('token') || null);
+  const [permissions, setPermissions] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  const refreshPermissions = useCallback(async () => {
+    try {
+      const res = await api.get('/permissions/my');
+      setPermissions(res.data?.data || []);
+    } catch {
+      setPermissions([]);
+    }
+  }, []);
 
   const saveSession = (newToken, userData) => {
     setToken(newToken);
@@ -25,11 +35,11 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     setUser(null);
     setToken(null);
+    setPermissions([]);
     localStorage.removeItem('token');
     localStorage.removeItem('user');
   };
 
-  // Validate existing JWT session on load (no silent auto-login; password is required)
   useEffect(() => {
     const checkAuth = async () => {
       const savedToken = localStorage.getItem('token');
@@ -40,6 +50,7 @@ export const AuthProvider = ({ children }) => {
           if (userData) {
             setUser(userData);
             localStorage.setItem('user', JSON.stringify(userData));
+            await refreshPermissions();
           } else {
             logout();
           }
@@ -52,7 +63,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     checkAuth();
-  }, []);
+  }, [refreshPermissions]);
 
   const login = async (username, password) => {
     try {
@@ -62,6 +73,7 @@ export const AuthProvider = ({ children }) => {
       const userData = payload?.user;
       if (newToken && userData) {
         saveSession(newToken, userData);
+        await refreshPermissions();
         return { success: true, user: userData };
       }
       return { success: false, message: res.data?.message || 'Invalid response from server' };
@@ -77,12 +89,27 @@ export const AuthProvider = ({ children }) => {
   const isParent = role === 'parent';
   const isStudent = role === 'student';
 
+  const hasPermission = useCallback(
+    (moduleName, action = 'view') => {
+      if (!moduleName) return true;
+      if (permissions.length === 0) return isAdmin;
+      const col = action.startsWith('can_') ? action : `can_${action}`;
+      const rule = permissions.find((p) => p.module === moduleName);
+      if (!rule) return false;
+      return Boolean(rule[col]);
+    },
+    [permissions, isAdmin]
+  );
+
   return (
     <AuthContext.Provider
       value={{
         user,
         token,
         loading,
+        permissions,
+        refreshPermissions,
+        hasPermission,
         login,
         logout,
         isAuthenticated: !!token && !!user,

@@ -23,34 +23,36 @@ import {
   Bell,
   GitBranch,
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 
 const Sidebar = ({ isOpen, onClose }) => {
   const { t, i18n } = useTranslation();
+  const { hasPermission, isAdmin } = useAuth();
   const isSo = i18n.language?.startsWith('so');
 
   const navItems = [
-    { to: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
-    { to: '/students', label: t('nav.students'), icon: GraduationCap },
-    { to: '/students/id-card', label: isSo ? 'Kaarka Ardayga (ID)' : 'Student ID Card', icon: CreditCard },
-    { to: '/teachers', label: t('nav.teachers'), icon: Users },
-    { to: '/classes', label: t('nav.classes'), icon: School },
-    { to: '/attendance', label: t('nav.attendance'), icon: ClipboardCheck },
-    { to: '/examinations', label: t('nav.examinations'), icon: FileText },
-    { to: '/fees', label: t('nav.fees'), icon: DollarSign },
-    { to: '/parents', label: t('nav.parents'), icon: Users2 },
-    { to: '/timetable', label: t('nav.timetable'), icon: Calendar },
-    { to: '/reports', label: t('nav.reports'), icon: BarChart3 },
-  ];
+    { to: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard, module: null },
+    { to: '/students', label: t('nav.students'), icon: GraduationCap, module: 'students' },
+    { to: '/students/id-card', label: isSo ? 'Kaarka Ardayga (ID)' : 'Student ID Card', icon: CreditCard, module: 'students' },
+    { to: '/teachers', label: t('nav.teachers'), icon: Users, module: 'teachers' },
+    { to: '/classes', label: t('nav.classes'), icon: School, module: 'classes' },
+    { to: '/attendance', label: t('nav.attendance'), icon: ClipboardCheck, module: 'attendance' },
+    { to: '/examinations', label: t('nav.examinations'), icon: FileText, module: 'examinations' },
+    { to: '/fees', label: t('nav.fees'), icon: DollarSign, module: 'fees' },
+    { to: '/parents', label: t('nav.parents'), icon: Users2, module: 'parents' },
+    { to: '/timetable', label: t('nav.timetable'), icon: Calendar, module: 'timetable' },
+    { to: '/reports', label: t('nav.reports'), icon: BarChart3, module: 'reports' },
+  ].filter((item) => !item.module || hasPermission(item.module, 'view'));
 
   const adminItems = [
-    { to: '/notifications', label: isSo ? 'Ogeysiisyada' : 'Notifications', icon: Bell },
-    { to: '/academic-years', label: isSo ? 'Sanad Dugsiyeedka' : 'Academic Years', icon: CalendarRange },
-    { to: '/settings', label: isSo ? 'Dejinta Iskuulka' : 'School Settings', icon: Settings },
-    { to: '/permissions', label: isSo ? 'Ogolaanshaha (RBAC)' : 'User Permissions', icon: Lock },
-    { to: '/audit-logs', label: isSo ? 'Diiwaanka Isbeddelada' : 'Audit Logs', icon: Shield },
-    { to: '/backup', label: isSo ? 'Backup & Restore' : 'Backup & Restore', icon: Database },
-    { to: '/migrations', label: isSo ? 'DB Migrations' : 'DB Migrations', icon: GitBranch },
-  ];
+    { to: '/notifications', label: isSo ? 'Ogeysiisyada' : 'Notifications', icon: Bell, allow: true },
+    { to: '/academic-years', label: isSo ? 'Sanad Dugsiyeedka' : 'Academic Years', icon: CalendarRange, allow: hasPermission('settings', 'view') },
+    { to: '/settings', label: isSo ? 'Dejinta Iskuulka' : 'School Settings', icon: Settings, allow: hasPermission('settings', 'view') },
+    { to: '/permissions', label: isSo ? 'Ogolaanshaha (RBAC)' : 'User Permissions', icon: Lock, allow: isAdmin },
+    { to: '/audit-logs', label: isSo ? 'Diiwaanka Isbeddelada' : 'Audit Logs', icon: Shield, allow: hasPermission('settings', 'view') },
+    { to: '/backup', label: isSo ? 'Backup & Restore' : 'Backup & Restore', icon: Database, allow: hasPermission('settings', 'view') },
+    { to: '/migrations', label: isSo ? 'DB Migrations' : 'DB Migrations', icon: GitBranch, allow: hasPermission('settings', 'view') },
+  ].filter((item) => item.allow);
 
   const renderLink = (item) => {
     const Icon = item.icon;

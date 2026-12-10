@@ -8,14 +8,23 @@ function daysAgo(n) {
   return d.toISOString().split('T')[0];
 }
 
-const USERS = [
-  { id: 1, username: 'admin', password: 'admin123', full_name: 'Maamulka Guud (Admin)', email: 'admin@dugsiacademy.edu', role: 'admin', status: 'active' },
-  { id: 2, username: 'teacher1', password: 'teacher123', full_name: 'Macallin Maxamed Cali', email: 'teacher1@dugsiacademy.edu', role: 'teacher', status: 'active' },
-  { id: 3, username: 'parent1', password: 'parent123', full_name: 'Waalid Xasan Yuusuf', email: 'parent1@dugsiacademy.edu', role: 'parent', status: 'active' },
+const DEFAULT_USERS = [
+  { id: 1, username: 'admin', password_hash: 'c5a1b684070e3015e8f70fc22bd67c883df8092d75b507957107a6bbc6c99b23', full_name: 'Maamulka Guud (Admin)', email: 'admin@dugsiacademy.edu', role: 'admin', status: 'active', must_change_password: true },
+  { id: 2, username: 'teacher1', password_hash: 'e75fd037975a0e5cbc06104a07c5f5234e5d249a958c75fe18b154ffde2316d0', full_name: 'Macallin Maxamed Cali', email: 'teacher1@dugsiacademy.edu', role: 'teacher', status: 'active', must_change_password: true },
+  { id: 3, username: 'parent1', password_hash: '978e71527b4253c1363d4bfdd0f9afb0dd66e986db1d5eb8675a34666d370ca9', full_name: 'Waalid Xasan Yuusuf', email: 'parent1@dugsiacademy.edu', role: 'parent', status: 'active', must_change_password: true },
 ];
+
+async function hashPasswordBrowser(password) {
+  const data = new TextEncoder().encode(`dugsi_salt_v2:${password}`);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+const loginFailures = {};
 
 function initialData() {
   return {
+    users: DEFAULT_USERS,
     classes: [
       { id: 1, name: 'Grade 1', class_name: 'Grade 1', numeric_value: 1, numeric_name: 1, description: 'Primary Level 1' },
       { id: 2, name: 'Grade 2', class_name: 'Grade 2', numeric_value: 2, numeric_name: 2, description: 'Primary Level 2' },
@@ -151,8 +160,8 @@ function getStore() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      ['school_settings', 'academic_years', 'role_permissions', 'notifications', 'audit_logs', 'backup_history', 'applied_migrations'].forEach((k) => {
-        if (!parsed[k]) parsed[k] = defaults[k];
+      ['users', 'school_settings', 'academic_years', 'role_permissions', 'notifications', 'audit_logs', 'backup_history', 'applied_migrations'].forEach((k) => {
+        if (!parsed[k] || (k === 'users' && (!Array.isArray(parsed[k]) || parsed[k].length === 0))) parsed[k] = defaults[k];
       });
       return parsed;
     }
@@ -215,7 +224,21 @@ function enrichStudent(store, s) {
   };
 }
 
-export function handleLocalApi(config) {
+function resolveBrowserModule(p) {
+  if (p.startsWith('/students')) return 'students';
+  if (p.startsWith('/teachers')) return 'teachers';
+  if (p.startsWith('/classes')) return 'classes';
+  if (p.startsWith('/attendance')) return 'attendance';
+  if (p.startsWith('/examinations')) return 'examinations';
+  if (p.startsWith('/fees') || p.startsWith('/fee-types')) return 'fees';
+  if (p.startsWith('/parents')) return 'parents';
+  if (p.startsWith('/timetable')) return 'timetable';
+  if (p.startsWith('/reports')) return 'reports';
+  if (p.startsWith('/settings') || p.startsWith('/academic-years') || p.startsWith('/audit-logs') || p.startsWith('/backup') || p.startsWith('/migrations')) return 'settings';
+  return null;
+}
+
+export async function handleLocalApi(config) {
   const method = (config.method || 'GET').toUpperCase();
   const rawUrl = (config.url || '').replace(/^\/api/, '');
   const path = rawUrl.split('?')[0];
@@ -225,15 +248,26 @@ export function handleLocalApi(config) {
     try { body = JSON.parse(body); } catch { body = {}; }
   }
 
+  const store = getStore();
+
   // AUTH
   if (path === '/auth/login' && method === 'POST') {
     const u = (body.username || '').trim().toLowerCase();
     const p = body.password || '';
-    const found = USERS.find((x) => x.username.toLowerCase() === u || x.email.toLowerCase() === u);
-    if (!found || found.password !== p) {
+    const fail = loginFailures[u];
+    if (fail && fail.count >= 5 && Date.now() - fail.firstAt < 15 * 60 * 1000) {
+      return { status: 429, data: { success: false, message: 'Too many failed attempts. Try again later.' } };
+    }
+    const found = (store.users || []).find((x) => x.username.toLowerCase() === u || (x.email && x.email.toLowerCase() === u));
+    const enteredHash = await hashPasswordBrowser(p);
+    if (!found || found.password_hash !== enteredHash) {
+      loginFailures[u] = fail ? { count: fail.count + 1, firstAt: fail.firstAt } : { count: 1, firstAt: Date.now() };
       return { status: 401, data: { success: false, message: 'Invalid username or password' } };
     }
+    delete loginFailures[u];
     const token = `local-demo-token-${found.id}-${found.role}`;
+    addBrowserAudit(store, 'LOGIN', 'auth', found.id, `User ${found.username} logged in`);
+    setStore(store);
     return {
       status: 200,
       data: {
@@ -241,24 +275,60 @@ export function handleLocalApi(config) {
         message: 'Login successful',
         data: {
           token,
-          user: { id: found.id, username: found.username, full_name: found.full_name, name: found.full_name, email: found.email, role: found.role },
+          user: { id: found.id, username: found.username, full_name: found.full_name, name: found.full_name, email: found.email, role: found.role, must_change_password: Boolean(found.must_change_password) },
         },
       },
     };
+  }
+
+  if (path === '/auth/change-password' && method === 'POST') {
+    const tok = localStorage.getItem('token') || '';
+    const uid = Number(tok.split('-')[3]) || 1;
+    const found = (store.users || []).find((u) => u.id === uid);
+    if (!found) return { status: 404, data: { success: false, message: 'User not found' } };
+    const curHash = await hashPasswordBrowser(body.current_password || '');
+    if (curHash !== found.password_hash) return { status: 401, data: { success: false, message: 'Current password is incorrect' } };
+    const np = body.new_password || '';
+    if (np.length < 8 || !/[A-Za-z]/.test(np) || !/[0-9]/.test(np)) {
+      return { status: 400, data: { success: false, message: 'New password must be at least 8 characters and include letters and numbers' } };
+    }
+    found.password_hash = await hashPasswordBrowser(np);
+    found.must_change_password = false;
+    addBrowserAudit(store, 'UPDATE', 'auth', found.id, 'User changed password');
+    setStore(store);
+    return { status: 200, data: { success: true, message: 'Password changed successfully' } };
   }
 
   if (path === '/auth/me' && method === 'GET') {
     const tok = localStorage.getItem('token') || '';
     const parts = tok.split('-');
     const uid = Number(parts[3]) || 1;
-    const found = USERS.find((u) => u.id === uid) || USERS[0];
+    const found = (store.users || []).find((u) => u.id === uid) || store.users[0];
     return {
       status: 200,
-      data: { success: true, data: { id: found.id, username: found.username, full_name: found.full_name, name: found.full_name, email: found.email, role: found.role } },
+      data: { success: true, data: { id: found.id, username: found.username, full_name: found.full_name, name: found.full_name, email: found.email, role: found.role, must_change_password: Boolean(found.must_change_password) } },
     };
   }
 
-  const store = getStore();
+  // Dynamic RBAC check for browser store
+  const tokParts = (localStorage.getItem('token') || '').split('-');
+  const currentRole = tokParts[4] || 'admin';
+  if (path === '/permissions/my' && method === 'GET') {
+    return { status: 200, data: { success: true, data: (store.role_permissions || []).filter((rp) => rp.role === currentRole) } };
+  }
+  if (path.startsWith('/permissions')) {
+    if (currentRole !== 'admin') return { status: 403, data: { success: false, message: 'Admin access required' } };
+  } else if (!(path === '/parents/portal/my-children' && currentRole === 'parent') && !path.startsWith('/notifications') && !path.startsWith('/dashboard')) {
+    const mod = resolveBrowserModule(path);
+    if (mod) {
+      const col = { GET: 'can_view', POST: 'can_create', PUT: 'can_edit', PATCH: 'can_edit', DELETE: 'can_delete' }[method] || 'can_view';
+      const rule = (store.role_permissions || []).find((rp) => rp.role === currentRole && rp.module === mod);
+      if (!rule || !rule[col]) {
+        return { status: 403, data: { success: false, message: `Permission denied: ${currentRole} lacks ${col.replace('can_', '')} access for ${mod}` } };
+      }
+    }
+  }
+
   let match;
 
   // DASHBOARD
@@ -783,7 +853,6 @@ export function handleLocalApi(config) {
 
   // PERMISSIONS
   if (path === '/permissions' && method === 'GET') return { status: 200, data: { success: true, data: store.role_permissions } };
-  if (path === '/permissions/my' && method === 'GET') return { status: 200, data: { success: true, data: store.role_permissions } };
   if (path === '/permissions' && method === 'PUT') {
     (body.permissions || []).forEach((item) => {
       const idx = store.role_permissions.findIndex((x) => x.role === item.role && x.module === item.module);
@@ -833,7 +902,7 @@ export function handleLocalApi(config) {
   // BACKUP & RESTORE
   if (path === '/backup/history' && method === 'GET') return { status: 200, data: { success: true, data: store.backup_history || [] } };
   if (path === '/backup/export' && method === 'GET') {
-    const tables = { classes: store.classes, sections: store.sections, parents: store.parents, teachers: store.teachers, subjects: store.subjects, students: store.students, attendance: store.attendance, examinations: store.examinations, exam_results: store.exam_results, fee_types: store.fee_types, fees: store.fees, timetable: store.timetable, academic_years: store.academic_years, school_settings: [store.school_settings], role_permissions: store.role_permissions, notifications: store.notifications };
+    const tables = { users: store.users, classes: store.classes, sections: store.sections, parents: store.parents, teachers: store.teachers, subjects: store.subjects, students: store.students, attendance: store.attendance, examinations: store.examinations, exam_results: store.exam_results, fee_types: store.fee_types, fees: store.fees, timetable: store.timetable, academic_years: store.academic_years, school_settings: [store.school_settings], role_permissions: store.role_permissions, notifications: store.notifications, audit_logs: store.audit_logs, applied_migrations: store.applied_migrations };
     const recordsCount = Object.values(tables).reduce((a, arr) => a + (Array.isArray(arr) ? arr.length : 0), 0);
     const payload = { app: 'Dugsi Academy SMS', version: '2.0.0', exported_at: new Date().toISOString(), exported_by: 'admin', engine: 'browser-store', tables };
     const filename = `dugsi_backup_${new Date().toISOString().slice(0, 10)}.json`;

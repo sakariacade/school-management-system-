@@ -246,12 +246,11 @@ CREATE TABLE IF NOT EXISTS `settings` (
 
 -- DEFAULT SEED DATA
 
--- Admin User: admin / admin123 ($2a$10$e8w6W2E1nB9HhA2Vj6dJjeN0W4G5O0K1hB9E6K5o/g7a5jQzFz9Q6 or standard bcrypt hash for admin123)
--- bcrypt hash for 'admin123' with 10 salt rounds: $2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi
+-- Default Admin User (initial password hashed with bcryptjs)
 INSERT INTO `users` (`id`, `username`, `password`, `full_name`, `email`, `phone`, `role`, `status`)
 VALUES 
-(1, 'admin', '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'System Administrator', 'admin@dugsiacademy.edu', '+252615000000', 'admin', 'active')
-ON DUPLICATE KEY UPDATE `password` = '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', `full_name` = VALUES(`full_name`);
+(1, 'admin', '$2a$10$GfViJy2hBu0BIQS7rINaEOQWFpHp0Vs5bYqq1QklltEKHnSQFCk1O', 'System Administrator', 'admin@dugsiacademy.edu', '+252615000000', 'admin', 'active')
+ON DUPLICATE KEY UPDATE `password` = VALUES(`password`), `full_name` = VALUES(`full_name`);
 
 
 -- Current Academic Year

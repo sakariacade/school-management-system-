@@ -15,7 +15,7 @@ const api = axios.create({
 
 if (isStaticHosting) {
   api.defaults.adapter = async (config) => {
-    const res = handleLocalApi(config);
+    const res = await handleLocalApi(config);
     if (res.status >= 400) {
       const err = new Error(res.data?.message || 'Request failed');
       err.response = { status: res.status, data: res.data, config };

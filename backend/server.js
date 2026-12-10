@@ -99,8 +99,16 @@ const timetableRoutes  = require('./routes/timetable');
 const reportsRoutes    = require('./routes/reports');
 const enterpriseRoutes = require('./routes/enterprise');
 
+const auth = require('./middleware/auth');
+const { enforcePermissionMiddleware } = require('./middleware/permissionCheck');
+const mysqlPermCheck = enforcePermissionMiddleware();
+
 app.use('/api/auth',         authRoutes);
 app.use('/api',              createFallbackRouter());
+app.use('/api', (req, res, next) => {
+  if (req.path.startsWith('/auth') || req.path === '/health') return next();
+  return auth(req, res, () => mysqlPermCheck(req, res, next));
+});
 app.use('/api/dashboard',    dashboardRoutes);
 app.use('/api/students',     studentsRoutes);
 app.use('/api/teachers',     teachersRoutes);
@@ -152,7 +160,7 @@ async function startServer() {
     console.log('══════════════════════════════════════════════════');
     console.log(`  🚀  Server   : http://localhost:${PORT}`);
     console.log(`  🗄️  Database : ${dbOk ? '✅ MySQL Connected' : '✅ Local Store Mode (No MySQL needed!)'}`);
-    console.log(`  🔑  Login    : admin / admin123`);
+    console.log(`  🔐  Security : Bcrypt + Rate Limit + Dynamic RBAC`);
     console.log('══════════════════════════════════════════════════');
     console.log('');
   }).on('error', (err) => {

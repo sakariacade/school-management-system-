@@ -1,6 +1,9 @@
 # 🏫 Dugsi Academy — School Management System
 
-A full-featured school management system built with React, Node.js, and MySQL.
+A full-featured bilingual (**English + Somali**) school management system built with React, Node.js, and MySQL.
+
+🌐 **Live System:** 👉 **[https://sakariacade.github.io/school-management-system-/](https://sakariacade.github.io/school-management-system-/)**
+🔑 **Login:** `admin` / `admin123` | `teacher1` / `teacher123` | `parent1` / `parent123`
 
 ## 📋 Features
 

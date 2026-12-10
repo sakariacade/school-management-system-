@@ -108,7 +108,95 @@ function createInitialData() {
       { id: 4, class_id: 1, section_id: 1, subject_id: 4, teacher_id: 2, day: 'Wednesday', start_time: '08:00', end_time: '08:45', room: '102' },
       { id: 5, class_id: 1, section_id: 1, subject_id: 5, teacher_id: 3, day: 'Thursday', start_time: '09:00', end_time: '09:45', room: '101' },
     ],
+    school_settings: {
+      id: 1,
+      school_name: 'Dugsi Academy',
+      school_motto: 'Aqoon, Anshax & Horumar',
+      phone: '+252 61 5000000',
+      email: 'info@dugsiacademy.edu',
+      address: 'Maka Al-Mukarama Road, Mogadishu, Somalia',
+      currency: 'USD',
+      currency_symbol: '$',
+      logo_text: 'DA',
+      attendance_pass_rate: 75,
+    },
+    academic_years: [
+      { id: 1, name: '2024-2025', start_date: '2024-09-01', end_date: '2025-06-30', is_current: 0, status: 'closed', description: 'Completed Academic Year' },
+      { id: 2, name: '2025-2026', start_date: '2025-09-01', end_date: '2026-06-30', is_current: 0, status: 'closed', description: 'Previous Academic Year' },
+      { id: 3, name: '2026-2027', start_date: '2026-09-01', end_date: '2027-06-30', is_current: 1, status: 'active', description: 'Current Active Academic Year' },
+    ],
+    role_permissions: [
+      { role: 'admin', module: 'students', can_view: 1, can_create: 1, can_edit: 1, can_delete: 1 },
+      { role: 'admin', module: 'teachers', can_view: 1, can_create: 1, can_edit: 1, can_delete: 1 },
+      { role: 'admin', module: 'classes', can_view: 1, can_create: 1, can_edit: 1, can_delete: 1 },
+      { role: 'admin', module: 'attendance', can_view: 1, can_create: 1, can_edit: 1, can_delete: 1 },
+      { role: 'admin', module: 'examinations', can_view: 1, can_create: 1, can_edit: 1, can_delete: 1 },
+      { role: 'admin', module: 'fees', can_view: 1, can_create: 1, can_edit: 1, can_delete: 1 },
+      { role: 'admin', module: 'parents', can_view: 1, can_create: 1, can_edit: 1, can_delete: 1 },
+      { role: 'admin', module: 'timetable', can_view: 1, can_create: 1, can_edit: 1, can_delete: 1 },
+      { role: 'admin', module: 'reports', can_view: 1, can_create: 1, can_edit: 1, can_delete: 1 },
+      { role: 'admin', module: 'settings', can_view: 1, can_create: 1, can_edit: 1, can_delete: 1 },
+      { role: 'teacher', module: 'students', can_view: 1, can_create: 0, can_edit: 0, can_delete: 0 },
+      { role: 'teacher', module: 'teachers', can_view: 1, can_create: 0, can_edit: 0, can_delete: 0 },
+      { role: 'teacher', module: 'classes', can_view: 1, can_create: 0, can_edit: 0, can_delete: 0 },
+      { role: 'teacher', module: 'attendance', can_view: 1, can_create: 1, can_edit: 1, can_delete: 0 },
+      { role: 'teacher', module: 'examinations', can_view: 1, can_create: 1, can_edit: 1, can_delete: 0 },
+      { role: 'teacher', module: 'fees', can_view: 0, can_create: 0, can_edit: 0, can_delete: 0 },
+      { role: 'teacher', module: 'parents', can_view: 1, can_create: 0, can_edit: 0, can_delete: 0 },
+      { role: 'teacher', module: 'timetable', can_view: 1, can_create: 0, can_edit: 0, can_delete: 0 },
+      { role: 'teacher', module: 'reports', can_view: 1, can_create: 0, can_edit: 0, can_delete: 0 },
+      { role: 'teacher', module: 'settings', can_view: 0, can_create: 0, can_edit: 0, can_delete: 0 },
+      { role: 'parent', module: 'students', can_view: 1, can_create: 0, can_edit: 0, can_delete: 0 },
+      { role: 'parent', module: 'attendance', can_view: 1, can_create: 0, can_edit: 0, can_delete: 0 },
+      { role: 'parent', module: 'examinations', can_view: 1, can_create: 0, can_edit: 0, can_delete: 0 },
+      { role: 'parent', module: 'fees', can_view: 1, can_create: 0, can_edit: 0, can_delete: 0 },
+      { role: 'parent', module: 'timetable', can_view: 1, can_create: 0, can_edit: 0, can_delete: 0 },
+    ],
+    notifications: [
+      { id: 1, target_role: 'all', title: 'Sanad Dugsiyeedka 2026-2027', message: 'Ku soo dhawoow sanad dugsiyeedka cusub ee Dugsi Academy!', type: 'info', is_read: 0, created_by: 'admin', created_at: new Date().toISOString() },
+      { id: 2, target_role: 'admin', title: 'Xasuusin Lacagaha', message: 'Waxaa jira arday lacagtoodu ka dib dhacday (Overdue). Fadlan hubi qaybta Fees.', type: 'warning', is_read: 0, created_by: 'System', created_at: daysAgo(1) },
+    ],
+    audit_logs: [
+      { id: 1, user_id: 1, username: 'admin', role: 'admin', action: 'MIGRATION', entity_type: 'database', entity_id: '002', summary: 'Initialized strong database schema & enterprise tables', old_values: null, new_values: { version: '002' }, created_at: daysAgo(1) },
+    ],
+    backup_history: [],
+    applied_migrations: [
+      { version: '001', name: '001_initial_schema.sql', applied_at: daysAgo(2) },
+      { version: '002', name: '002_enterprise_features.sql', applied_at: daysAgo(1) },
+    ],
   };
+}
+
+function ensureEnterpriseCollections(store) {
+  const defaults = createInitialData();
+  const keys = ['school_settings', 'academic_years', 'role_permissions', 'notifications', 'audit_logs', 'backup_history', 'applied_migrations'];
+  let changed = false;
+  keys.forEach((k) => {
+    if (!store[k]) {
+      store[k] = defaults[k];
+      changed = true;
+    }
+  });
+  if (changed) saveStore(store);
+  return store;
+}
+
+function appendAudit(store, req, action, entity_type, entity_id, summary, old_values = null, new_values = null) {
+  if (!Array.isArray(store.audit_logs)) store.audit_logs = [];
+  store.audit_logs.unshift({
+    id: nextId(store.audit_logs),
+    user_id: req.user?.id || 1,
+    username: req.user?.username || 'admin',
+    role: req.user?.role || 'admin',
+    action,
+    entity_type,
+    entity_id: entity_id !== null && entity_id !== undefined ? String(entity_id) : null,
+    summary,
+    old_values,
+    new_values,
+    created_at: new Date().toISOString(),
+  });
+  if (store.audit_logs.length > 300) store.audit_logs.length = 300;
 }
 
 function loadStore() {
@@ -119,7 +207,7 @@ function loadStore() {
       fs.writeFileSync(STORE_FILE, JSON.stringify(init, null, 2));
       return init;
     }
-    return JSON.parse(fs.readFileSync(STORE_FILE, 'utf8'));
+    return ensureEnterpriseCollections(JSON.parse(fs.readFileSync(STORE_FILE, 'utf8')));
   } catch {
     return createInitialData();
   }
@@ -1043,6 +1131,222 @@ function createFallbackRouter() {
           byStudent,
         },
       });
+    }
+
+    if (p === '/reports/advanced' && m === 'GET') {
+      const classPerformance = store.classes.map((c) => {
+        const sts = store.students.filter((s) => s.class_id == c.id);
+        const stIds = new Set(sts.map((s) => s.id));
+        const classFees = store.fees.filter((f) => stIds.has(f.student_id));
+        const collected_fees = classFees.reduce((a, f) => a + Number(f.paid_amount || 0), 0);
+        const pending_fees = classFees.reduce((a, f) => a + Math.max(0, Number(f.amount) - Number(f.paid_amount)), 0);
+        return { class_name: c.class_name, student_count: sts.length, collected_fees, pending_fees };
+      });
+      const teacherWorkload = store.teachers.map((t) => ({
+        teacher_name: `${t.first_name} ${t.last_name}`,
+        qualification: t.qualification || '',
+        subjects: store.subjects.filter((s) => s.teacher_id == t.id).length,
+        weekly_lessons: store.timetable.filter((tt) => tt.teacher_id == t.id).length,
+      }));
+      const examSummary = store.examinations.map((e) => {
+        const resList = store.exam_results.filter((r) => r.exam_id === e.id);
+        const avg_score = resList.length > 0 ? Math.round(resList.reduce((a, r) => a + Number(r.marks_obtained), 0) / resList.length) : 0;
+        return { exam_name: e.exam_name || e.name, avg_score, entries: resList.length };
+      });
+      return res.json({ success: true, data: { classPerformance, teacherWorkload, examSummary } });
+    }
+
+    // ─── SCHOOL SETTINGS ───────────────────────────────────────────────────────
+    if (p === '/settings' && m === 'GET') {
+      return res.json({ success: true, data: store.school_settings });
+    }
+    if (p === '/settings' && m === 'PUT') {
+      const oldVal = { ...store.school_settings };
+      store.school_settings = { ...store.school_settings, ...req.body, id: 1, updated_at: new Date().toISOString() };
+      appendAudit(store, req, 'UPDATE', 'school_settings', 1, `Updated school settings (${store.school_settings.school_name})`, oldVal, store.school_settings);
+      saveStore(store);
+      return res.json({ success: true, data: store.school_settings });
+    }
+
+    // ─── ACADEMIC YEARS ────────────────────────────────────────────────────────
+    if (p === '/academic-years' && m === 'GET') {
+      return res.json({ success: true, data: store.academic_years });
+    }
+    if (p === '/academic-years' && m === 'POST') {
+      const { name, start_date, end_date, is_current, status = 'upcoming', description = '' } = req.body;
+      if (!name || !start_date || !end_date) return res.status(400).json({ success: false, message: 'Required fields missing' });
+      if (is_current) store.academic_years.forEach((y) => { y.is_current = 0; });
+      const created = { id: nextId(store.academic_years), name, start_date, end_date, is_current: is_current ? 1 : 0, status: is_current ? 'active' : status, description };
+      store.academic_years.unshift(created);
+      appendAudit(store, req, 'CREATE', 'academic_year', created.id, `Created academic year ${name}`, null, created);
+      saveStore(store);
+      return res.status(201).json({ success: true, data: created });
+    }
+    if ((match = p.match(/^\/academic-years\/(\d+)\/activate$/)) && m === 'PUT') {
+      const yid = Number(match[1]);
+      store.academic_years.forEach((y) => {
+        y.is_current = y.id === yid ? 1 : 0;
+        if (y.id === yid) y.status = 'active';
+      });
+      const active = store.academic_years.find((y) => y.id === yid);
+      appendAudit(store, req, 'UPDATE', 'academic_year', yid, `Activated academic year ${active?.name}`, null, active);
+      saveStore(store);
+      return res.json({ success: true, data: active });
+    }
+    if ((match = p.match(/^\/academic-years\/(\d+)$/)) && m === 'PUT') {
+      const yid = Number(match[1]);
+      const idx = store.academic_years.findIndex((y) => y.id === yid);
+      if (idx === -1) return res.status(404).json({ success: false, message: 'Not found' });
+      const oldVal = { ...store.academic_years[idx] };
+      store.academic_years[idx] = { ...store.academic_years[idx], ...req.body, id: yid };
+      appendAudit(store, req, 'UPDATE', 'academic_year', yid, `Updated academic year ${store.academic_years[idx].name}`, oldVal, store.academic_years[idx]);
+      saveStore(store);
+      return res.json({ success: true, data: store.academic_years[idx] });
+    }
+    if ((match = p.match(/^\/academic-years\/(\d+)$/)) && m === 'DELETE') {
+      const yid = Number(match[1]);
+      const target = store.academic_years.find((y) => y.id === yid);
+      if (target?.is_current) return res.status(400).json({ success: false, message: 'Cannot delete active academic year' });
+      store.academic_years = store.academic_years.filter((y) => y.id !== yid);
+      appendAudit(store, req, 'DELETE', 'academic_year', yid, `Deleted academic year ${target?.name || yid}`, target, null);
+      saveStore(store);
+      return res.json({ success: true });
+    }
+
+    // ─── USER PERMISSIONS ──────────────────────────────────────────────────────
+    if (p === '/permissions' && m === 'GET') {
+      return res.json({ success: true, data: store.role_permissions });
+    }
+    if (p === '/permissions/my' && m === 'GET') {
+      const role = req.user?.role || 'admin';
+      return res.json({ success: true, data: store.role_permissions.filter((rp) => rp.role === role) });
+    }
+    if (p === '/permissions' && m === 'PUT') {
+      const items = Array.isArray(req.body.permissions) ? req.body.permissions : [];
+      items.forEach((item) => {
+        const idx = store.role_permissions.findIndex((x) => x.role === item.role && x.module === item.module);
+        const normalized = { role: item.role, module: item.module, can_view: item.can_view ? 1 : 0, can_create: item.can_create ? 1 : 0, can_edit: item.can_edit ? 1 : 0, can_delete: item.can_delete ? 1 : 0 };
+        if (idx !== -1) store.role_permissions[idx] = normalized;
+        else store.role_permissions.push(normalized);
+      });
+      appendAudit(store, req, 'PERMISSION_CHANGE', 'permissions', null, `Updated ${items.length} permission rules`, null, { updated: items.length });
+      saveStore(store);
+      return res.json({ success: true, data: store.role_permissions });
+    }
+
+    // ─── AUDIT LOGS ────────────────────────────────────────────────────────────
+    if (p === '/audit-logs' && m === 'GET') {
+      const page = Math.max(1, parseInt(req.query.page) || 1);
+      const limit = Math.max(1, parseInt(req.query.limit) || 20);
+      let list = [...(store.audit_logs || [])];
+      if (req.query.action) list = list.filter((a) => a.action === req.query.action);
+      if (req.query.entity_type) list = list.filter((a) => a.entity_type === req.query.entity_type);
+      if (req.query.search) {
+        const q = req.query.search.toLowerCase();
+        list = list.filter((a) => `${a.username} ${a.summary} ${a.entity_type}`.toLowerCase().includes(q));
+      }
+      const total = list.length;
+      const pages = Math.max(1, Math.ceil(total / limit));
+      return res.json({ success: true, data: list.slice((page - 1) * limit, page * limit), pagination: { total, page, pages, limit } });
+    }
+
+    // ─── NOTIFICATIONS ─────────────────────────────────────────────────────────
+    if (p === '/notifications' && m === 'GET') {
+      const role = req.user?.role || 'admin';
+      const list = (store.notifications || []).filter((n) => n.target_role === 'all' || n.target_role === role || role === 'admin');
+      return res.json({ success: true, data: list, unreadCount: list.filter((n) => !n.is_read).length });
+    }
+    if (p === '/notifications' && m === 'POST') {
+      const { title, message, target_role = 'all', type = 'info' } = req.body;
+      if (!title || !message) return res.status(400).json({ success: false, message: 'Title and message required' });
+      const created = { id: nextId(store.notifications), title, message, target_role, type, is_read: 0, created_by: req.user?.username || 'admin', created_at: new Date().toISOString() };
+      store.notifications.unshift(created);
+      appendAudit(store, req, 'CREATE', 'notification', created.id, `Sent notification: ${title}`, null, created);
+      saveStore(store);
+      return res.status(201).json({ success: true, data: created });
+    }
+    if (p === '/notifications/read-all' && m === 'PUT') {
+      store.notifications.forEach((n) => { n.is_read = 1; });
+      saveStore(store);
+      return res.json({ success: true });
+    }
+    if ((match = p.match(/^\/notifications\/(\d+)\/read$/)) && m === 'PUT') {
+      const nid = Number(match[1]);
+      const n = store.notifications.find((x) => x.id === nid);
+      if (n) n.is_read = 1;
+      saveStore(store);
+      return res.json({ success: true });
+    }
+    if ((match = p.match(/^\/notifications\/(\d+)$/)) && m === 'DELETE') {
+      store.notifications = store.notifications.filter((x) => x.id !== Number(match[1]));
+      saveStore(store);
+      return res.json({ success: true });
+    }
+
+    // ─── BACKUP & RESTORE ──────────────────────────────────────────────────────
+    if (p === '/backup/history' && m === 'GET') {
+      return res.json({ success: true, data: store.backup_history || [] });
+    }
+    if (p === '/backup/export' && m === 'GET') {
+      const tables = {
+        classes: store.classes, sections: store.sections, parents: store.parents, teachers: store.teachers,
+        subjects: store.subjects, students: store.students, attendance: store.attendance,
+        examinations: store.examinations, exam_results: store.exam_results, fee_types: store.fee_types,
+        fees: store.fees, timetable: store.timetable, academic_years: store.academic_years,
+        school_settings: [store.school_settings], role_permissions: store.role_permissions, notifications: store.notifications,
+      };
+      const recordsCount = Object.values(tables).reduce((a, arr) => a + (Array.isArray(arr) ? arr.length : 0), 0);
+      const payload = { app: 'Dugsi Academy SMS', version: '2.0.0', exported_at: new Date().toISOString(), exported_by: req.user?.username || 'admin', engine: 'local-store', tables };
+      const filename = `dugsi_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      store.backup_history.unshift({ id: nextId(store.backup_history), filename, size_bytes: Buffer.byteLength(JSON.stringify(payload)), tables_count: Object.keys(tables).length, records_count: recordsCount, created_by: req.user?.username || 'admin', status: 'completed', created_at: new Date().toISOString() });
+      appendAudit(store, req, 'BACKUP', 'database', null, `Exported database backup (${recordsCount} records)`);
+      saveStore(store);
+      return res.json({ success: true, data: payload, filename });
+    }
+    if (p === '/backup/restore' && m === 'POST') {
+      const backup = req.body.backup || req.body;
+      if (!backup || !backup.tables || typeof backup.tables !== 'object') {
+        return res.status(400).json({ success: false, message: 'Invalid backup JSON format' });
+      }
+      let restoredCount = 0;
+      const t = backup.tables;
+      ['classes', 'sections', 'parents', 'teachers', 'subjects', 'students', 'attendance', 'examinations', 'exam_results', 'fee_types', 'fees', 'timetable', 'academic_years', 'role_permissions', 'notifications'].forEach((k) => {
+        if (Array.isArray(t[k])) { store[k] = t[k]; restoredCount += t[k].length; }
+      });
+      if (Array.isArray(t.school_settings) && t.school_settings[0]) store.school_settings = t.school_settings[0];
+      else if (t.school_settings && !Array.isArray(t.school_settings)) store.school_settings = t.school_settings;
+      store.backup_history.unshift({ id: nextId(store.backup_history), filename: backup.filename || 'restored_backup.json', size_bytes: Buffer.byteLength(JSON.stringify(backup)), tables_count: Object.keys(t).length, records_count: restoredCount, created_by: req.user?.username || 'admin', status: 'restored', created_at: new Date().toISOString() });
+      appendAudit(store, req, 'RESTORE', 'database', null, `Restored database (${restoredCount} records)`);
+      saveStore(store);
+      return res.json({ success: true, message: `Restored ${restoredCount} records successfully` });
+    }
+
+    // ─── DATABASE MIGRATIONS ───────────────────────────────────────────────────
+    if (p === '/migrations' && m === 'GET') {
+      const { getMigrationCatalog } = require('./database/migrator');
+      const catalog = getMigrationCatalog();
+      const appliedMap = new Map((store.applied_migrations || []).map((a) => [a.version, a.applied_at]));
+      const data = catalog.map((item) => ({
+        ...item,
+        status: appliedMap.has(item.version) ? 'applied' : 'pending',
+        applied_at: appliedMap.get(item.version) || null,
+      }));
+      return res.json({ success: true, engine: 'Local Store (JSON)', data });
+    }
+    if (p === '/migrations/run' && m === 'POST') {
+      const { getMigrationCatalog } = require('./database/migrator');
+      const catalog = getMigrationCatalog();
+      const existing = new Set((store.applied_migrations || []).map((a) => a.version));
+      const newlyApplied = [];
+      catalog.forEach((item) => {
+        if (!existing.has(item.version)) {
+          store.applied_migrations.push({ version: item.version, name: item.name, applied_at: new Date().toISOString() });
+          newlyApplied.push(item.name);
+        }
+      });
+      appendAudit(store, req, 'MIGRATION', 'database', null, `Executed migration check (${newlyApplied.length} newly applied)`);
+      saveStore(store);
+      return res.json({ success: true, data: { appliedCount: newlyApplied.length, newlyApplied, totalFiles: catalog.length } });
     }
 
     return next();

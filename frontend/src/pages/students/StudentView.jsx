@@ -39,13 +39,18 @@ export default function StudentView() {
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-6">
       {/* Header Actions */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <Link to="/students" className="inline-flex items-center gap-2 text-slate-600 hover:text-slate-800 font-medium transition-colors">
           <ChevronLeft size={18} /> {t('common.back')}
         </Link>
-        <Link to={`/students/edit/${id}`} className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl font-medium transition-colors">
-          <Pencil size={16} /> {t('common.edit')}
-        </Link>
+        <div className="flex items-center gap-2.5">
+          <Link to={`/students/id-card/${id}`} className="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 rounded-xl font-medium transition-colors">
+            ID Card
+          </Link>
+          <Link to={`/students/edit/${id}`} className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl font-medium transition-colors">
+            <Pencil size={16} /> {t('common.edit')}
+          </Link>
+        </div>
       </div>
 
       {/* Profile Card */}

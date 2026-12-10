@@ -59,6 +59,17 @@ const StudentReport = lazy(() => import('./pages/reports/StudentReport'));
 const AttendanceReportPage = lazy(() => import('./pages/reports/AttendanceReportPage'));
 const ExamReport = lazy(() => import('./pages/reports/ExamReport'));
 const FeeReport = lazy(() => import('./pages/reports/FeeReport'));
+const AdvancedReport = lazy(() => import('./pages/reports/AdvancedReport'));
+
+// Student ID Card & Enterprise Admin
+const StudentIdCard = lazy(() => import('./pages/students/StudentIdCard'));
+const BackupRestore = lazy(() => import('./pages/admin/BackupRestore'));
+const AuditLogs = lazy(() => import('./pages/admin/AuditLogs'));
+const SchoolSettings = lazy(() => import('./pages/admin/SchoolSettings'));
+const AcademicYears = lazy(() => import('./pages/admin/AcademicYears'));
+const Permissions = lazy(() => import('./pages/admin/Permissions'));
+const Notifications = lazy(() => import('./pages/admin/Notifications'));
+const DatabaseMigrations = lazy(() => import('./pages/admin/DatabaseMigrations'));
 
 // Protected Route Guard
 const ProtectedRoute = ({ children }) => {
@@ -145,6 +156,18 @@ function App() {
           <Route path="reports/attendance" element={<AttendanceReportPage />} />
           <Route path="reports/examination" element={<ExamReport />} />
           <Route path="reports/fees" element={<FeeReport />} />
+          <Route path="reports/advanced" element={<AdvancedReport />} />
+
+          {/* Student ID Card & Enterprise Admin */}
+          <Route path="students/id-card" element={<StudentIdCard />} />
+          <Route path="students/id-card/:id" element={<StudentIdCard />} />
+          <Route path="backup" element={<BackupRestore />} />
+          <Route path="audit-logs" element={<AuditLogs />} />
+          <Route path="settings" element={<SchoolSettings />} />
+          <Route path="academic-years" element={<AcademicYears />} />
+          <Route path="permissions" element={<Permissions />} />
+          <Route path="notifications" element={<Notifications />} />
+          <Route path="migrations" element={<DatabaseMigrations />} />
 
           {/* 404 Catch-all */}
           <Route path="*" element={<Navigate to="/dashboard" replace />} />

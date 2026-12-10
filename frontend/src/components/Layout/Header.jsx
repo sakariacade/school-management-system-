@@ -1,4 +1,5 @@
-import React, { Fragment } from 'react';
+import React, { Fragment, useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Menu, Transition } from '@headlessui/react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -7,15 +8,21 @@ import {
   ChevronDown,
   LogOut,
   User,
-  Shield,
-  Globe,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { getInitials } from '../../utils/helpers';
+import api from '../../services/api';
 
 const Header = ({ onOpenSidebar }) => {
   const { t, i18n } = useTranslation();
   const { user, logout, role } = useAuth();
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    api.get('/notifications')
+      .then((r) => setUnreadCount(r.data?.unreadCount || 0))
+      .catch(() => {});
+  }, []);
 
   const toggleLanguage = (lang) => {
     i18n.changeLanguage(lang);
@@ -77,14 +84,18 @@ const Header = ({ onOpenSidebar }) => {
 
         {/* Notification Bell */}
         <div className="relative">
-          <button
-            type="button"
-            className="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50/70 rounded-xl transition-colors relative"
+          <Link
+            to="/notifications"
+            className="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50/70 rounded-xl transition-colors relative inline-flex"
             title="Notifications"
           >
             <Bell className="w-5 h-5" />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white" />
-          </button>
+            {unreadCount > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                {unreadCount}
+              </span>
+            )}
+          </Link>
         </div>
 
         {/* User Dropdown */}

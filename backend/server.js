@@ -59,14 +59,21 @@ async function setupDatabase() {
       console.log('✅ Schema already exists — skipping import');
     }
 
+    // 4. Run pending SQL migrations
+    const { runMySqlMigrations } = require('./database/migrator');
+    const migRes = await runMySqlMigrations(conn);
+    if (migRes.appliedCount > 0) {
+      console.log(`✅ Applied ${migRes.appliedCount} database migration(s): ${migRes.newlyApplied.join(', ')}`);
+    } else {
+      console.log(`✅ Database migrations up to date (${migRes.totalFiles} files)`);
+    }
+
     await conn.end();
     return true;
   } catch (err) {
     if (conn) await conn.end().catch(() => {});
     if (err.code === 'ECONNREFUSED') {
-      console.error('❌ MySQL is not running! Please start MySQL first.');
-      console.error('   Windows: Start "MySQL" service in Services panel');
-      console.error('   Or run: net start mysql');
+      console.error('❌ MySQL is not running! Using Local Store Mode.');
     } else if (err.code === 'ER_ACCESS_DENIED_ERROR') {
       console.error('❌ MySQL access denied! Check DB_USER and DB_PASS in .env file');
     } else {
@@ -90,6 +97,7 @@ const feeTypesRoutes   = require('./routes/feeTypes');
 const parentsRoutes    = require('./routes/parents');
 const timetableRoutes  = require('./routes/timetable');
 const reportsRoutes    = require('./routes/reports');
+const enterpriseRoutes = require('./routes/enterprise');
 
 app.use('/api/auth',         authRoutes);
 app.use('/api',              createFallbackRouter());
@@ -104,6 +112,7 @@ app.use('/api/fee-types',    feeTypesRoutes);
 app.use('/api/parents',      parentsRoutes);
 app.use('/api/timetable',    timetableRoutes);
 app.use('/api/reports',      reportsRoutes);
+app.use('/api',              enterpriseRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ success: true, message: 'Dugsi Academy API running', dbConnected: !!global.dbConnected, timestamp: new Date() });
@@ -157,6 +166,8 @@ async function startServer() {
 }
 
 
-startServer();
+if (require.main === module) {
+  startServer();
+}
 
 module.exports = app;

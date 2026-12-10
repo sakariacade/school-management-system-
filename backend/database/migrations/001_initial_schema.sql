@@ -1,0 +1,53 @@
+-- Migration 001: Initial Dugsi Academy Schema (15 Core Tables)
+CREATE TABLE IF NOT EXISTS `schema_migrations` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `version` VARCHAR(100) NOT NULL UNIQUE,
+  `name` VARCHAR(255) NOT NULL,
+  `applied_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS `users` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `username` VARCHAR(100) NOT NULL UNIQUE,
+  `password` VARCHAR(255) NOT NULL,
+  `full_name` VARCHAR(150) NOT NULL,
+  `email` VARCHAR(150) DEFAULT NULL,
+  `phone` VARCHAR(30) DEFAULT NULL,
+  `role` ENUM('admin', 'teacher', 'parent', 'student') NOT NULL DEFAULT 'student',
+  `status` ENUM('active', 'inactive') NOT NULL DEFAULT 'active',
+  `last_login` DATETIME DEFAULT NULL,
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX `idx_users_role_status` (`role`, `status`)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS `academic_years` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `name` VARCHAR(50) NOT NULL UNIQUE,
+  `start_date` DATE NOT NULL,
+  `end_date` DATE NOT NULL,
+  `is_current` TINYINT(1) NOT NULL DEFAULT 0,
+  `status` ENUM('upcoming', 'active', 'closed') NOT NULL DEFAULT 'active',
+  `description` VARCHAR(255) DEFAULT NULL,
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS `classes` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `name` VARCHAR(100) NOT NULL,
+  `numeric_value` INT DEFAULT NULL,
+  `description` TEXT DEFAULT NULL,
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS `sections` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `class_id` INT NOT NULL,
+  `name` VARCHAR(50) NOT NULL,
+  `capacity` INT DEFAULT 40,
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (`class_id`) REFERENCES `classes`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB;

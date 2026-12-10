@@ -185,4 +185,37 @@ router.get('/teachers', auth, roleCheck('admin'), async (req, res) => {
   }
 });
 
+// GET /api/reports/advanced
+router.get('/advanced', auth, roleCheck('admin'), async (req, res) => {
+  try {
+    const [classPerformance] = await pool.query(
+      `SELECT c.name as class_name,
+        COUNT(DISTINCT s.id) as student_count,
+        COALESCE(SUM(f.paid_amount), 0) as collected_fees,
+        COALESCE(SUM(f.amount - f.paid_amount), 0) as pending_fees
+       FROM classes c
+       LEFT JOIN students s ON s.class_id = c.id
+       LEFT JOIN fees f ON f.student_id = s.id
+       GROUP BY c.id ORDER BY c.numeric_value ASC`
+    );
+    const [teacherWorkload] = await pool.query(
+      `SELECT CONCAT(t.first_name, ' ', t.last_name) as teacher_name,
+        t.qualification, COUNT(DISTINCT sub.id) as subjects, COUNT(DISTINCT tt.id) as weekly_lessons
+       FROM teachers t
+       LEFT JOIN subjects sub ON sub.teacher_id = t.id
+       LEFT JOIN timetable tt ON tt.teacher_id = t.id
+       GROUP BY t.id ORDER BY weekly_lessons DESC`
+    );
+    const [examSummary] = await pool.query(
+      `SELECT e.name as exam_name, AVG(er.marks_obtained) as avg_score, COUNT(er.id) as entries
+       FROM examinations e
+       LEFT JOIN exam_results er ON er.exam_id = e.id
+       GROUP BY e.id`
+    );
+    res.json({ success: true, data: { classPerformance, teacherWorkload, examSummary } });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 module.exports = router;

@@ -1,5 +1,5 @@
 import React, { Fragment, useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Menu, Transition } from '@headlessui/react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -16,9 +16,30 @@ import { getInitials } from '../../utils/helpers';
 import api from '../../services/api';
 import Modal from '../common/Modal';
 
+const ROUTE_TITLES = {
+  dashboard: { en: 'Dashboard', so: 'Guddiga Maamulka' },
+  students: { en: 'Students', so: 'Ardayda' },
+  teachers: { en: 'Teachers', so: 'Macallimiinta' },
+  classes: { en: 'Classes & Sections', so: 'Fasallada & Qaybaha' },
+  attendance: { en: 'Attendance', so: 'Xaadirinta' },
+  examinations: { en: 'Examinations', so: 'Imtixaannada' },
+  fees: { en: 'Fee Management', so: 'Maamulka Lacagaha' },
+  parents: { en: 'Parents', so: 'Waalidiinta' },
+  timetable: { en: 'Timetable', so: 'Jadwalka Fasalada' },
+  reports: { en: 'Reports & Analytics', so: 'Warbixinnada' },
+  notifications: { en: 'Notifications', so: 'Ogeysiisyada' },
+  'academic-years': { en: 'Academic Years', so: 'Sanad Dugsiyeedka' },
+  settings: { en: 'School Settings', so: 'Dejinta Iskuulka' },
+  permissions: { en: 'User Permissions', so: 'Ogolaanshaha (RBAC)' },
+  'audit-logs': { en: 'Audit Logs', so: 'Diiwaanka Isbeddelada' },
+  backup: { en: 'Backup & Restore', so: 'Backup & Restore' },
+  migrations: { en: 'DB Migrations', so: 'DB Migrations' },
+};
+
 const Header = ({ onOpenSidebar }) => {
   const { t, i18n } = useTranslation();
   const { user, logout, role } = useAuth();
+  const location = useLocation();
   const [unreadCount, setUnreadCount] = useState(0);
   const [pwOpen, setPwOpen] = useState(false);
   const [pwForm, setPwForm] = useState({ current_password: '', new_password: '', confirm_password: '' });
@@ -36,6 +57,8 @@ const Header = ({ onOpenSidebar }) => {
   };
 
   const currentLang = i18n.language?.startsWith('so') ? 'so' : 'en';
+  const seg = location.pathname.split('/').filter(Boolean)[0] || 'dashboard';
+  const activeTitle = ROUTE_TITLES[seg]?.[currentLang] || 'Dugsi Academy';
 
   const handleChangePassword = async (e) => {
     e.preventDefault();
@@ -65,8 +88,8 @@ const Header = ({ onOpenSidebar }) => {
 
   return (
     <>
-      <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between transition-colors">
-        <div className="flex items-center gap-4">
+      <header className="sticky top-0 z-30 h-16 bg-white/85 backdrop-blur-xl border-b border-slate-200/75 shadow-[0_1px_16px_rgba(15,23,42,0.03)] px-4 sm:px-6 lg:px-8 flex items-center justify-between transition-colors">
+        <div className="flex items-center gap-3.5">
           <button
             onClick={onOpenSidebar}
             className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 lg:hidden focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -75,9 +98,9 @@ const Header = ({ onOpenSidebar }) => {
             <MenuIcon className="w-5 h-5" />
           </button>
 
-          <div className="hidden sm:flex items-center gap-2">
-            <span className="text-xs font-semibold tracking-wider uppercase text-indigo-700 bg-gradient-to-r from-indigo-50 to-cyan-50 px-3 py-1 rounded-full border border-indigo-200/60">
-              Dugsi Academy SMS
+          <div className="hidden sm:flex items-center gap-2.5">
+            <span className="text-xs font-bold tracking-wider uppercase text-indigo-700 bg-gradient-to-r from-indigo-50 to-cyan-50 px-3 py-1 rounded-full border border-indigo-200/60">
+              {activeTitle}
             </span>
             {user?.must_change_password && (
               <button

@@ -318,26 +318,32 @@ const Dashboard = () => {
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={classEnrollment} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} />
+                <defs>
+                  <linearGradient id="classBarGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#4f46e5" />
+                    <stop offset="100%" stopColor="#06b6d4" />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <XAxis dataKey="name" stroke="#64748b" fontSize={11} tickLine={false} />
+                <YAxis stroke="#64748b" fontSize={11} tickLine={false} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#1e293b',
+                    backgroundColor: '#0f172a',
                     borderRadius: '12px',
                     color: '#fff',
-                    border: 'none',
+                    border: '1px solid rgba(255,255,255,0.1)',
                     fontSize: '12px',
                   }}
                 />
-                <Bar dataKey="students" fill="#6366f1" radius={[8, 8, 0, 0]} barSize={26} />
+                <Bar dataKey="students" fill="url(#classBarGrad)" radius={[8, 8, 0, 0]} barSize={28} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
         {/* Gender Demographics */}
-        <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm flex flex-col justify-between">
+        <div className="bg-white rounded-3xl p-6 border border-slate-200/75 shadow-sm flex flex-col justify-between">
           <div>
             <h3 className="text-base font-bold text-slate-900">
               {t('dashboard.genderRatio')}
@@ -362,10 +368,10 @@ const Dashboard = () => {
                 </Pie>
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#1e293b',
+                    backgroundColor: '#0f172a',
                     borderRadius: '12px',
                     color: '#fff',
-                    border: 'none',
+                    border: '1px solid rgba(255,255,255,0.1)',
                     fontSize: '12px',
                   }}
                 />
@@ -374,13 +380,13 @@ const Dashboard = () => {
           </div>
 
           <div className="grid grid-cols-2 gap-3 border-t border-slate-100 pt-4 text-center">
-            <div className="p-2.5 rounded-2xl bg-indigo-50/60 border border-indigo-100">
-              <p className="text-xs text-indigo-700 font-medium">Male Students</p>
-              <p className="text-lg font-bold text-indigo-900 mt-0.5">260</p>
+            <div className="p-2.5 rounded-2xl bg-indigo-50/70 border border-indigo-100">
+              <p className="text-xs text-indigo-700 font-medium">{genderData[0]?.name || 'Male'}</p>
+              <p className="text-lg font-bold text-indigo-900 mt-0.5">{genderData[0]?.value ?? 0}</p>
             </div>
-            <div className="p-2.5 rounded-2xl bg-pink-50/60 border border-pink-100">
-              <p className="text-xs text-pink-700 font-medium">Female Students</p>
-              <p className="text-lg font-bold text-pink-900 mt-0.5">220</p>
+            <div className="p-2.5 rounded-2xl bg-pink-50/70 border border-pink-100">
+              <p className="text-xs text-pink-700 font-medium">{genderData[1]?.name || 'Female'}</p>
+              <p className="text-lg font-bold text-pink-900 mt-0.5">{genderData[1]?.value ?? 0}</p>
             </div>
           </div>
         </div>
@@ -389,7 +395,7 @@ const Dashboard = () => {
       {/* Tables Section: Recent Enrolled Students & Recent Fee Payments */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Recent Students */}
-        <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm">
+        <div className="bg-white rounded-3xl p-6 border border-slate-200/75 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-base font-bold text-slate-900">
@@ -408,7 +414,7 @@ const Dashboard = () => {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider">
+              <thead className="bg-slate-50/90 text-slate-500 uppercase tracking-wider">
                 <tr>
                   <th className="py-2.5 px-3 rounded-l-xl">Student</th>
                   <th className="py-2.5 px-3">Adm No</th>
@@ -418,9 +424,9 @@ const Dashboard = () => {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {recentStudents.map((s) => (
-                  <tr key={s.id} className="hover:bg-slate-50/60 transition-colors">
+                  <tr key={s.id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="py-3 px-3 flex items-center gap-2.5">
-                      <div className="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-[10px]">
+                      <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-indigo-600 to-cyan-500 text-white font-bold flex items-center justify-center text-[10px]">
                         {getInitials(s.name)}
                       </div>
                       <span className="font-semibold text-slate-800">{s.name}</span>
@@ -440,7 +446,7 @@ const Dashboard = () => {
         </div>
 
         {/* Recent Payments */}
-        <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm">
+        <div className="bg-white rounded-3xl p-6 border border-slate-200/75 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-base font-bold text-slate-900">
@@ -459,7 +465,7 @@ const Dashboard = () => {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider">
+              <thead className="bg-slate-50/90 text-slate-500 uppercase tracking-wider">
                 <tr>
                   <th className="py-2.5 px-3 rounded-l-xl">Student</th>
                   <th className="py-2.5 px-3">Category</th>
@@ -469,7 +475,7 @@ const Dashboard = () => {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {recentPayments.map((p) => (
-                  <tr key={p.id} className="hover:bg-slate-50/60 transition-colors">
+                  <tr key={p.id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="py-3 px-3 font-semibold text-slate-800">{p.student_name}</td>
                     <td className="py-3 px-3 text-slate-500 truncate max-w-[120px]">{p.type}</td>
                     <td className="py-3 px-3 font-bold text-emerald-600">
